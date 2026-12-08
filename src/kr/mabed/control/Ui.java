@@ -23,7 +23,7 @@ import android.widget.*;
 public class Ui {
     public final Activity a;
     public final boolean dark;
-    public final int bg, card, line, fg, muted, accent, danger, ok;
+    public final int bg, card, card2, line, glass, fg, muted, accent, warm, danger, ok;
     /** 화면 크기에 맞춘 배율 (작은 폰 0.92 ~ 큰 폰 1.18) */
     public final float sc;
     public final int screenH, screenW;
@@ -38,15 +38,19 @@ public class Ui {
         if (f < 0.90f) f = 0.90f;
         if (f > 1.18f) f = 1.18f;
         sc = f;
-        int m = cf.uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        dark = m == Configuration.UI_MODE_NIGHT_YES;
-        if (dark) {
-            bg=0xFF15120F; card=0xFF221E1A; line=0xFF332D27; fg=0xFFF3EDE5;
-            muted=0xFF9A8F83; accent=0xFFD98461; danger=0xFFE05A4E; ok=0xFF6FBF73;
-        } else {
-            bg=0xFFFBF8F4; card=0xFFFFFFFF; line=0xFFE7E0D7; fg=0xFF1C1713;
-            muted=0xFF8A8078; accent=0xFFB4522E; danger=0xFFC0392B; ok=0xFF2E7D32;
-        }
+        // 딥 다크 럭셔리 통일 테마 (테슬라·애플 홈 감성)
+        dark = true;
+        bg = 0xFF090B0E;
+        card = 0xFF13171E;
+        card2 = 0xFF1B212C;
+        line = 0xFF232A38;
+        glass = 0x16FFFFFF;
+        fg = 0xFFF4F6FA;
+        muted = 0xFF838C9E;
+        accent = 0xFF6EA8FE;
+        warm = 0xFFE6B980;
+        danger = 0xFFFF5A5F;
+        ok = 0xFF3DDC97;
     }
 
     /** 화면 배율까지 적용한 dp */
@@ -86,14 +90,14 @@ public class Ui {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         g.setCornerRadius(dp(radius));
-        if (stroke != 0) g.setStroke(dp(1), stroke);
+        if (stroke != 0) g.setStroke(Math.max(1, rawDp(1f)), stroke);
         return g;
     }
 
     public View ripple(View v, int fill, int stroke, float radius) {
         GradientDrawable g = box(fill, stroke, radius);
         v.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), g, g));
+                ColorStateList.valueOf(0x22FFFFFF), g, g));
         return v;
     }
 
@@ -107,22 +111,22 @@ public class Ui {
     }
 
     public TextView head(String s) {
-        TextView t = text(s, 13, muted, true);
-        t.setPadding(dp(4), dp(20), 0, dp(9));
-        t.setLetterSpacing(0.04f);
+        TextView t = text(s, 12.5f, muted, true);
+        t.setPadding(dp(6), dp(22), 0, dp(10));
+        t.setLetterSpacing(0.08f);
         return t;
     }
 
     public TextView note(String s) {
         TextView t = text(s, 12.5f, muted, false);
-        t.setPadding(dp(4), dp(2), dp(4), dp(10));
+        t.setPadding(dp(6), dp(4), dp(6), dp(10));
         return t;
     }
 
     public View card(View inner, int padding) {
         LinearLayout c = col();
         c.setPadding(dp(padding), dp(padding), dp(padding), dp(padding));
-        c.setBackground(box(card, line, 16));
+        c.setBackground(box(card, glass, 22));
         c.addView(inner);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.bottomMargin = dp(10);
@@ -170,7 +174,7 @@ public class Ui {
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ top, bottom });
         g.setCornerRadius(dp(radius));
-        g.setStroke(dp(1), line);
+        g.setStroke(Math.max(1, rawDp(1f)), glass);
         return g;
     }
 
@@ -182,22 +186,20 @@ public class Ui {
         return t;
     }
 
-    /** 동그란 아이콘 버튼 (−, +) */
+    /** 둥근 네모 아이콘 버튼 (−, +) */
     public Button circleBtn(String label, final Runnable r) {
         Button b = new Button(a);
         b.setText(label);
         b.setAllCaps(false);
         b.setTextColor(fg);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(20));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setStateListAnimator(null);
         b.setIncludeFontPadding(false);
         b.setPadding(0, 0, 0, 0);
         b.setMinWidth(0); b.setMinHeight(0);
         b.setMinimumWidth(0); b.setMinimumHeight(0);
-        GradientDrawable g = oval(bg, line);
-        b.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), g, g));
+        ripple(b, card2, 0, 14);
         if (r != null) b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { r.run(); }
         });
@@ -273,12 +275,12 @@ public class Ui {
     /** 켜짐/꺼짐 스위치 모양 */
     public FrameLayout switchPill(boolean on) {
         FrameLayout track = new FrameLayout(a);
-        int w = dp(44), h = dp(26), pad = dp(4), knob = dp(18);
+        int w = dp(46), h = dp(26), pad = dp(3), knob = dp(20);
         track.setLayoutParams(new LinearLayout.LayoutParams(w, h));
-        track.setBackground(box(on ? accent : bg, on ? 0 : line, 20));
+        track.setBackground(box(on ? accent : 0xFF262E3D, 0, 20));
         track.setPadding(pad, 0, pad, 0);
         View thumb = new View(a);
-        thumb.setBackground(oval(on ? 0xFFFFFFFF : muted, 0));
+        thumb.setBackground(oval(on ? 0xFFFFFFFF : 0xFF98A2B3, 0));
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(knob, knob);
         tp.gravity = (on ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
         track.addView(thumb, tp);
@@ -347,7 +349,7 @@ public class Ui {
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(14));
         e.setSingleLine(true);
         if (numeric) e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setBackground(box(card, line, 12));
+        e.setBackground(box(card2, glass, 14));
         e.setPadding(dp(13), dp(13), dp(13), dp(13));
         e.setMinimumHeight(rawDp(48));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);

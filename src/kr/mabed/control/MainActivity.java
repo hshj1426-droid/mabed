@@ -36,7 +36,8 @@ public class MainActivity extends Activity {
 
     // 메인
     private BedView bedView;
-    private TextView statusDot, angleText, lightState, speakerState;
+    private View statusDotCircle, telemetryRow, warnBtn;
+    private TextView statusDot, angleText, heroHeadVal, heroLegVal, lightState, speakerState;
     private View lightCard, speakerCard;
     private ImageView lightIcon, speakerIcon;
     private int lastLightState = -1, lastSpeakerState = -1;
@@ -770,40 +771,43 @@ public class MainActivity extends Activity {
         // ── 헤더 ──
         LinearLayout top = u.row(0);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(u.dp(18), u.dp(12), u.dp(18), u.dp(8));
-        LinearLayout titleCol = u.col();
-        TextView eyebrow = u.text("MA BED", 10f, u.muted, true);
-        eyebrow.setLetterSpacing(0.24f);
-        titleCol.addView(eyebrow);
-        TextView title = u.text("마베드", 24, u.fg, true);
-        title.setPadding(0, u.dp(1), 0, 0);
-        titleCol.addView(title);
-        top.addView(titleCol, new LinearLayout.LayoutParams(-2, -2));
+        top.setPadding(u.dp(20), u.dp(14), u.dp(20), u.dp(10));
+        top.addView(u.text("마베드", 22, u.fg, true), new LinearLayout.LayoutParams(-2, -2));
+
+        LinearLayout badge = new LinearLayout(this);
+        badge.setOrientation(LinearLayout.HORIZONTAL);
+        badge.setGravity(Gravity.CENTER_VERTICAL);
+        badge.setPadding(u.dp(10), 0, 0, 0);
+        statusDotCircle = new View(this);
+        statusDotCircle.setBackground(u.oval(u.muted, 0));
+        LinearLayout.LayoutParams sdp = new LinearLayout.LayoutParams(u.dp(7), u.dp(7));
+        sdp.rightMargin = u.dp(6);
+        badge.addView(statusDotCircle, sdp);
+        statusDot = u.text("", 12.5f, u.muted, true);
+        badge.addView(statusDot, new LinearLayout.LayoutParams(-2, -2));
+        top.addView(badge, new LinearLayout.LayoutParams(-2, -2));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        statusDot = u.pill("", u.muted, u.card, u.line);
-        top.addView(statusDot, new LinearLayout.LayoutParams(-2, -2));
-        // 설정 버튼 — 톱니 + '설정' 글자 (아이콘만 있을 땐 해·밝기 버튼처럼 보였다)
+
+        // 설정 버튼
         LinearLayout gear = new LinearLayout(this);
         gear.setOrientation(LinearLayout.HORIZONTAL);
         gear.setGravity(Gravity.CENTER_VERTICAL);
-        gear.setPadding(u.dp(10), 0, u.dp(12), 0);
-        gear.setMinimumHeight(u.rawDp(40));
+        gear.setPadding(u.dp(12), 0, u.dp(14), 0);
+        gear.setMinimumHeight(u.rawDp(38));
         ImageView gi = new ImageView(this);
-        gi.setImageDrawable(new Glyph(Glyph.GEAR, u.fg, u.dp(18)));
-        gear.addView(gi, new LinearLayout.LayoutParams(u.dp(18), u.dp(18)));
-        TextView gt = u.text("설정", 13.5f, u.fg, true);
+        gi.setImageDrawable(new Glyph(Glyph.GEAR, u.fg, u.dp(16)));
+        gear.addView(gi, new LinearLayout.LayoutParams(u.dp(16), u.dp(16)));
+        TextView gt = u.text("설정", 13f, u.fg, true);
         gt.setPadding(u.dp(6), 0, 0, 0);
         gear.addView(gt);
-        u.ripple(gear, u.card, u.line, 20);
+        u.ripple(gear, u.card2, 0, 20);
         gear.setContentDescription("설정");
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); }});
-        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-2, u.rawDp(40));
-        gp.leftMargin = u.dp(8);
+        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { u.vibe(v, false); openSettings(); }});
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-2, u.rawDp(38));
         top.addView(gear, gp);
         outer.addView(top);
 
         tabRow = u.row(0);
-        tabRow.setPadding(u.dp(14), u.dp(2), u.dp(14), u.dp(2));
         outer.addView(tabRow);
         buildTabs();
 
@@ -811,12 +815,25 @@ public class MainActivity extends Activity {
         sv.setVerticalScrollBarEnabled(false);
         sv.setClipToPadding(false);
         LinearLayout c = u.col();
-        c.setPadding(u.dp(18), u.dp(6), u.dp(18), u.dp(6));
+        c.setPadding(u.dp(20), u.dp(6), u.dp(20), u.dp(8));
         sv.addView(c);
         outer.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        warnView = u.text("", 13, u.danger, true);
-        warnCard = u.card(warnView, 14);
+        LinearLayout wBox = u.col();
+        warnView = u.text("", 13f, u.danger, true);
+        wBox.addView(warnView);
+        Button wb = u.btn("와이파이 설정 열기", u.card2, u.fg, u.glass, 13.5f, 10,
+                new Runnable(){ public void run(){
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); }
+                    catch (Throwable t) { toast("설정 화면을 열 수 없습니다"); }
+                }});
+        LinearLayout.LayoutParams wbp = new LinearLayout.LayoutParams(-1, -2);
+        wbp.topMargin = u.dp(10); wbp.bottomMargin = 0;
+        wb.setLayoutParams(wbp);
+        wb.setVisibility(View.GONE);
+        warnBtn = wb;
+        wBox.addView(wb);
+        warnCard = u.card(wBox, 16);
         warnCard.setVisibility(View.GONE);
         c.addView(warnCard);
 
@@ -850,21 +867,20 @@ public class MainActivity extends Activity {
         c.addView(updCard);
         if (pending != null) showUpdate(pending);
 
-        // ── 침대 그림 ──
+        // ── 침대 무대 (히어로) ──
         LinearLayout hero = u.col();
-        hero.setPadding(u.dp(8), u.dp(10), u.dp(8), u.dp(10));
-        hero.setBackground(u.grad(u.card, u.dark ? 0xFF2A241D : 0xFFF7F1E8, 22));
-        hero.setElevation(u.dp(2));
+        hero.setPadding(u.dp(12), u.dp(12), u.dp(12), u.dp(14));
+        hero.setBackground(u.grad(0xFF161B26, 0xFF0E1219, 26));
 
-        // 침대 이름 + ‹ › — 침대가 둘 이상이면 여기서 넘기거나, 카드를 옆으로 쓸어서 바꾼다
+        // 침대 이름 + ‹ ›
         LinearLayout hh = new LinearLayout(this);
         hh.setOrientation(LinearLayout.HORIZONTAL);
         hh.setGravity(Gravity.CENTER_VERTICAL);
-        heroPrev = u.iconBtn(Glyph.CHEVRON_LEFT, u.fg, "이전 침대", new Runnable(){ public void run(){ u.vibe(heroPrev, false); swipeTo(-1); }});
-        hh.addView(heroPrev, new LinearLayout.LayoutParams(u.rawDp(44), u.rawDp(44)));
+        heroPrev = u.iconBtn(Glyph.CHEVRON_LEFT, u.muted, "이전 침대", new Runnable(){ public void run(){ u.vibe(heroPrev, false); swipeTo(-1); }});
+        hh.addView(heroPrev, new LinearLayout.LayoutParams(u.rawDp(40), u.rawDp(40)));
         LinearLayout nameCol = u.col();
         nameCol.setGravity(Gravity.CENTER_HORIZONTAL);
-        heroName = u.text("", 17, u.fg, true);
+        heroName = u.text("", 15.5f, u.fg, true);
         heroName.setGravity(Gravity.CENTER);
         heroName.setSingleLine(true);
         heroName.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -874,26 +890,57 @@ public class MainActivity extends Activity {
         heroSub.setSingleLine(true);
         nameCol.addView(heroSub);
         hh.addView(nameCol, new LinearLayout.LayoutParams(0, -2, 1f));
-        heroNext = u.iconBtn(Glyph.CHEVRON, u.fg, "다음 침대", new Runnable(){ public void run(){ u.vibe(heroNext, false); swipeTo(+1); }});
-        hh.addView(heroNext, new LinearLayout.LayoutParams(u.rawDp(44), u.rawDp(44)));
+        heroNext = u.iconBtn(Glyph.CHEVRON, u.muted, "다음 침대", new Runnable(){ public void run(){ u.vibe(heroNext, false); swipeTo(+1); }});
+        hh.addView(heroNext, new LinearLayout.LayoutParams(u.rawDp(40), u.rawDp(40)));
         hero.addView(hh, new LinearLayout.LayoutParams(-1, -2));
 
-        bedView = new BedView(this, u.line, u.accent, u.fg, u.muted);
-        int bh = (int)(u.screenH * 0.145f);
-        if (bh < u.dp(106)) bh = u.dp(106);
-        if (bh > u.dp(172)) bh = u.dp(172);
+        bedView = new BedView(this, u.line, u.fg, u.accent, u.muted);
+        int bh = (int)(u.screenH * 0.17f);
+        if (bh < u.dp(126)) bh = u.dp(126);
+        if (bh > u.dp(190)) bh = u.dp(190);
         hero.addView(bedView, new LinearLayout.LayoutParams(-1, bh));
-        angleText = u.text("—", 15.5f, u.fg, true);
+
+        // 디지털 각도 계기판 (상체 | 다리)
+        LinearLayout tel = u.row(0);
+        tel.setGravity(Gravity.CENTER_VERTICAL);
+        tel.setPadding(u.dp(10), u.dp(4), u.dp(10), u.dp(2));
+        LinearLayout hCol = u.col();
+        hCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        hCol.addView(u.text("상체", 11.5f, u.muted, true), new LinearLayout.LayoutParams(-2, -2));
+        heroHeadVal = u.text("—", 20f, u.fg, true);
+        heroHeadVal.setGravity(Gravity.CENTER);
+        heroHeadVal.setPadding(0, u.dp(2), 0, 0);
+        hCol.addView(heroHeadVal, new LinearLayout.LayoutParams(-2, -2));
+        tel.addView(hCol, u.w(1, 0));
+
+        View vDiv = new View(this);
+        vDiv.setBackgroundColor(u.line);
+        tel.addView(vDiv, new LinearLayout.LayoutParams(Math.max(1, u.rawDp(1f)), u.dp(28)));
+
+        LinearLayout lCol = u.col();
+        lCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        lCol.addView(u.text("다리", 11.5f, u.muted, true), new LinearLayout.LayoutParams(-2, -2));
+        heroLegVal = u.text("—", 20f, u.fg, true);
+        heroLegVal.setGravity(Gravity.CENTER);
+        heroLegVal.setPadding(0, u.dp(2), 0, 0);
+        lCol.addView(heroLegVal, new LinearLayout.LayoutParams(-2, -2));
+        tel.addView(lCol, u.w(1, 0));
+        telemetryRow = tel;
+        hero.addView(tel);
+
+        angleText = u.text("—", 13.5f, u.muted, true);
         angleText.setGravity(Gravity.CENTER);
-        angleText.setPadding(0, u.dp(6), 0, u.dp(2));
+        angleText.setPadding(0, u.dp(8), 0, u.dp(4));
+        angleText.setVisibility(View.GONE);
         hero.addView(angleText);
-        heroDots = u.text("", 10f, u.muted, false);
+
+        heroDots = u.text("", 9f, u.muted, false);
         heroDots.setGravity(Gravity.CENTER);
         heroDots.setLetterSpacing(0.3f);
         heroDots.setPadding(0, u.dp(6), 0, 0);
         hero.addView(heroDots);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.bottomMargin = u.dp(6);
+        hp.bottomMargin = u.dp(4);
         hero.setLayoutParams(hp);
         c.addView(hero);
         heroCard = hero;
@@ -926,12 +973,22 @@ public class MainActivity extends Activity {
         r2.addView(poseBtn("무중력", 30, 30), u.w(1, 4));
         c.addView(r2);
 
-        // ── 조절 ──
+        // ── 조절 (하나의 통합 카드) ──
         c.addView(u.head("조절"));
-        c.addView(stepper("상체", "11", 80));
-        c.addView(stepper("다리", "13", 45));
-        tableRow = stepper("테이블", "14", 850);
-        c.addView(tableRow);
+        LinearLayout ctrlCard = u.col();
+        ctrlCard.setBackground(u.box(u.card, u.glass, 22));
+        ctrlCard.addView(stepper("상체", "11", 80));
+        ctrlCard.addView(u.hair());
+        ctrlCard.addView(stepper("다리", "13", 45));
+        LinearLayout tw = u.col();
+        tw.addView(u.hair());
+        tw.addView(stepper("테이블", "14", 850));
+        tableRow = tw;
+        ctrlCard.addView(tw);
+        LinearLayout.LayoutParams ccp = new LinearLayout.LayoutParams(-1, -2);
+        ccp.bottomMargin = u.dp(4);
+        ctrlCard.setLayoutParams(ccp);
+        c.addView(ctrlCard);
 
         // ── 내 자세 ──
         c.addView(u.head("내 자세"));
@@ -943,36 +1000,34 @@ public class MainActivity extends Activity {
         // ── 조명 · 소리 ──
         c.addView(u.head("조명 · 소리"));
         LinearLayout t1 = u.row(0);
-        lightState = u.pill("꺼짐", u.muted, u.bg, u.line);
+        lightState = u.pill("꺼짐", u.muted, u.card2, 0);
         t1.addView(toggleCard(lightState, "52", "무드등", Glyph.LAMP, true), u.w(1, 4));
-        speakerState = u.pill("꺼짐", u.muted, u.bg, u.line);
+        speakerState = u.pill("꺼짐", u.muted, u.card2, 0);
         t1.addView(toggleCard(speakerState, "61", "스피커", Glyph.SPEAKER, false), u.w(1, 4));
         c.addView(t1);
         c.addView(u.note("스피커를 켠 뒤 폰 블루투스에서 XDADADZ 에 연결하면 소리가 납니다."));
 
-        // ── 알람 (원래 앱의 ALARM 1·2·3 — 침대가 스스로 실행) ──
+        // ── 알람 ──
         c.addView(u.head("알람"));
         alarmBox = u.col();
         c.addView(alarmBox);
-        c.addView(u.note("이름 바꾸기 · 테이블 · 각도 맞추기 · 침대 추가는 오른쪽 위 '설정'에 있습니다."));
-        c.addView(spacer(6));
+        c.addView(spacer(10));
 
         // ── 정지 ──
         LinearLayout bar = u.col();
         bar.setBackgroundColor(u.bg);
-        bar.setPadding(u.dp(18), u.dp(10), u.dp(18), u.dp(10));
-        bar.setElevation(u.dp(10));
+        bar.setPadding(u.dp(20), u.dp(10), u.dp(20), u.dp(12));
         LinearLayout stop = new LinearLayout(this);
         stop.setOrientation(LinearLayout.HORIZONTAL);
         stop.setGravity(Gravity.CENTER);
-        stop.setPadding(0, u.dp(17), 0, u.dp(17));
+        stop.setPadding(0, u.dp(16), 0, u.dp(16));
         stopIcon = new ImageView(this);
-        stopIcon.setImageDrawable(new Glyph(Glyph.STOP, 0xFFFFFFFF, u.dp(19)));
-        stop.addView(stopIcon, new LinearLayout.LayoutParams(u.dp(19), u.dp(19)));
-        stopLabel = u.text("정지", 17.5f, 0xFFFFFFFF, true);
+        stopIcon.setImageDrawable(new Glyph(Glyph.STOP, u.danger, u.dp(18)));
+        stop.addView(stopIcon, new LinearLayout.LayoutParams(u.dp(18), u.dp(18)));
+        stopLabel = u.text("정지", 16.5f, u.danger, true);
         stopLabel.setPadding(u.dp(10), 0, 0, 0);
         stop.addView(stopLabel, new LinearLayout.LayoutParams(-2, -2));
-        u.ripple(stop, u.danger, 0, 18);
+        u.ripple(stop, 0xFF1D1316, u.tint(u.danger, 70), 20);
         stop.setOnClickListener(new View.OnClickListener(){
             public void onClick(View v){ doStop(); }});
         bar.addView(stop, new LinearLayout.LayoutParams(-1, -2));
@@ -1058,11 +1113,11 @@ public class MainActivity extends Activity {
         int total = beds.size() + remotes.size();
         if (total < 2) { tabRow.setVisibility(View.GONE); return; }
         tabRow.setVisibility(View.VISIBLE);
-        tabRow.setBackground(u.box(u.card, u.line, 16));
-        tabRow.setPadding(u.dp(3), u.dp(3), u.dp(3), u.dp(3));
+        tabRow.setBackground(u.box(u.card, u.glass, 16));
+        tabRow.setPadding(u.dp(4), u.dp(4), u.dp(4), u.dp(4));
         LinearLayout.LayoutParams rp = (LinearLayout.LayoutParams) tabRow.getLayoutParams();
         if (rp != null) {
-            rp.setMargins(u.dp(18), u.dp(2), u.dp(18), u.dp(6));
+            rp.setMargins(u.dp(20), u.dp(2), u.dp(20), u.dp(6));
             tabRow.setLayoutParams(rp);
         }
         float ts = total >= 4 ? 11.5f : 13f;
@@ -1071,10 +1126,10 @@ public class MainActivity extends Activity {
             final int idx = i;
             boolean on = i == cur;
             String nm = i < beds.size() ? beds.get(i).name : remotes.get(i - beds.size()).name + " ↗";
-            Button t = u.btn(nm, on ? u.accent : 0x00000000,
-                    on ? 0xFFFFFFFF : u.muted, 0, ts, 8,
+            Button t = u.btn(nm, on ? u.card2 : 0x00000000,
+                    on ? u.fg : u.muted, on ? u.glass : 0, ts, 8,
                     new Runnable(){ public void run(){ u.vibe(tabRow, false); selectIndex(idx); }});
-            t.setMinimumHeight(u.rawDp(38));
+            t.setMinimumHeight(u.rawDp(36));
             LinearLayout.LayoutParams tp = u.w(1, 2);
             tp.bottomMargin = 0;
             tab(t);
@@ -1126,10 +1181,16 @@ public class MainActivity extends Activity {
         int n = bedCount();
         LanPeers.RemoteBed rb = curRemote();
         heroName.setText(curName() + (rb != null ? " ↗" : ""));
-        heroSub.setText(rb != null
-                ? (rb.phone.isEmpty() ? "다른 폰" : rb.phone) + " 에 등록된 침대 · 그 폰을 거쳐 조작"
-                : "이 폰에 등록된 침대");
-        int vis = n >= 2 ? View.VISIBLE : View.INVISIBLE;
+        if (rb != null) {
+            heroSub.setText((rb.phone.isEmpty() ? "다른 폰" : rb.phone) + " 연결");
+            heroSub.setVisibility(View.VISIBLE);
+        } else if (n >= 2) {
+            heroSub.setText("내 폰 침대");
+            heroSub.setVisibility(View.VISIBLE);
+        } else {
+            heroSub.setVisibility(View.GONE);
+        }
+        int vis = n >= 2 ? View.VISIBLE : View.GONE;
         heroPrev.setVisibility(vis);
         heroNext.setVisibility(vis);
         if (n >= 2) {
@@ -1165,20 +1226,20 @@ public class MainActivity extends Activity {
 
     private View poseBtn(final String name, final int body, final int leg) {
         LinearLayout box = u.col();
-        box.setPadding(u.dp(10), u.dp(11), u.dp(10), u.dp(11));
+        box.setPadding(u.dp(10), u.dp(14), u.dp(10), u.dp(13));
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         BedView ic = new BedView(this, u.line, u.muted, u.muted, u.muted);
         ic.mini(body, leg);
         box.addView(ic, new LinearLayout.LayoutParams(u.dp(56), u.dp(26)));
         TextView t = u.text(name, 14f, u.fg, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(0, u.dp(7), 0, 0);
+        t.setPadding(0, u.dp(8), 0, 0);
         TextView s = u.text("", 11f, u.muted, false);
         s.setGravity(Gravity.CENTER);
-        s.setPadding(0, u.dp(1), 0, 0);
+        s.setPadding(0, u.dp(2), 0, 0);
         box.addView(t); box.addView(s);
         poses.add(new Object[]{ box, ic, t, s, body, leg });
-        u.ripple(box, u.card, u.line, 18);
+        u.ripple(box, u.card, u.glass, 20);
         box.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { u.vibe(v, false); if (preset(body, leg)) toast(name); } });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
@@ -1189,13 +1250,13 @@ public class MainActivity extends Activity {
 
     private View slotCard(final String s) {
         LinearLayout box = u.col();
-        box.setPadding(u.dp(12), u.dp(11), u.dp(12), u.dp(11));
+        box.setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12));
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(u.text("자세 " + s, 14f, u.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView savePill = u.pill("저장", u.muted, u.bg, u.line);
+        top.addView(u.text("자세 " + s, 13.5f, u.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView savePill = u.pill("저장", u.muted, u.card2, 0);
         savePill.setPadding(u.dp(9), u.dp(3), u.dp(9), u.dp(4));
         savePill.setContentDescription("지금 자세를 " + s + "에 저장");
         savePill.setOnClickListener(new View.OnClickListener() {
@@ -1217,7 +1278,7 @@ public class MainActivity extends Activity {
         box.addView(val, new LinearLayout.LayoutParams(-1, -2));
 
         slotCards.put(s, new Object[]{ box, mini, val });
-        u.ripple(box, u.card, u.line, 18);
+        u.ripple(box, u.card, u.glass, 20);
         box.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { u.vibe(v, false); recallSlot(s); }
         });
@@ -1267,18 +1328,18 @@ public class MainActivity extends Activity {
                 val.setText(deg("11", b) + "° · " + deg("13", l) + "°");
                 val.setTextColor(active ? u.accent : u.muted);
             }
-            u.ripple(box, active ? u.tint(u.accent, u.dark ? 44 : 26) : u.card,
-                    active ? u.accent : u.line, 18);
+            u.ripple(box, active ? 0xFF1A2842 : u.card,
+                    active ? u.accent : u.glass, 20);
         }
     }
 
     private View toggleCard(final TextView state, final String pin, String name, int glyph, boolean isLight) {
         LinearLayout box = u.col();
-        box.setPadding(u.dp(12), u.dp(15), u.dp(12), u.dp(14));
+        box.setPadding(u.dp(14), u.dp(16), u.dp(14), u.dp(15));
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView ic = new ImageView(this);
-        ic.setImageDrawable(new Glyph(glyph, u.fg, u.dp(23)));
-        box.addView(ic, new LinearLayout.LayoutParams(u.dp(23), u.dp(23)));
+        ic.setImageDrawable(new Glyph(glyph, u.muted, u.dp(24)));
+        box.addView(ic, new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
         if (isLight) { lightCard = box; lightIcon = ic; }
         else { speakerCard = box; speakerIcon = ic; }
         TextView nm = u.text(name, 14.5f, u.fg, true);
@@ -1286,7 +1347,7 @@ public class MainActivity extends Activity {
         nm.setPadding(0, u.dp(9), 0, u.dp(7));
         box.addView(nm);
         box.addView(state, new LinearLayout.LayoutParams(-2, -2));
-        u.ripple(box, u.card, u.line, 18);
+        u.ripple(box, u.card, u.glass, 20);
         box.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 u.vibe(v, false);
@@ -1313,15 +1374,14 @@ public class MainActivity extends Activity {
 
     private View stepper(final String name, final String pin, final int max) {
         LinearLayout box = u.col();
-        box.setPadding(u.dp(16), u.dp(12), u.dp(16), u.dp(6));
-        box.setBackground(u.box(u.card, u.line, 18));
+        box.setPadding(u.dp(16), u.dp(14), u.dp(16), u.dp(14));
 
         LinearLayout hd = new LinearLayout(this);
         hd.setOrientation(LinearLayout.HORIZONTAL);
-        hd.setGravity(Gravity.BOTTOM);
-        hd.addView(u.text(name, 14, u.muted, true), new LinearLayout.LayoutParams(-2, -2));
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        hd.addView(u.text(name, 13.5f, u.muted, true), new LinearLayout.LayoutParams(-2, -2));
         hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        final TextView vl = u.text("—", 24, u.fg, true);
+        final TextView vl = u.text("—", 20, u.fg, true);
         vl.setIncludeFontPadding(false);
         hd.addView(vl, new LinearLayout.LayoutParams(-2, -2));
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
@@ -1332,7 +1392,7 @@ public class MainActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, u.dp(4), 0, 0);
+        r.setPadding(0, u.dp(10), 0, 0);
 
         Button minus = u.circleBtn("−", null);
         Button plus  = u.circleBtn("+", null);
@@ -1344,9 +1404,9 @@ public class MainActivity extends Activity {
         u.attachRepeat(plus, ui,
                 new Runnable(){ public void run(){ step(pin, max, +1); }},
                 new Runnable(){ public void run(){ step(pin, max, +2); }});
-        LinearLayout.LayoutParams cb = new LinearLayout.LayoutParams(u.dp(46), u.dp(46));
+        LinearLayout.LayoutParams cb = new LinearLayout.LayoutParams(u.dp(42), u.dp(42));
 
-        final Slider sb = new Slider(this, u.line, u.accent, u.card, u.accent);
+        final Slider sb = new Slider(this, u.card2, u.accent, u.fg, u.accent);
         sb.setMax(max);
         sb.setListener(new Slider.Listener() {
             public void onSlide(int v, boolean done) {
@@ -1369,13 +1429,12 @@ public class MainActivity extends Activity {
         bars.put(pin, sb);
 
         r.addView(minus, cb);
-        r.addView(sb, new LinearLayout.LayoutParams(0, u.dp(46), 1f));
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(0, u.dp(44), 1f);
+        sbp.setMargins(u.dp(8), 0, u.dp(8), 0);
+        r.addView(sb, sbp);
         r.addView(plus, cb);
         box.addView(r, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.bottomMargin = u.dp(8);
-        box.setLayoutParams(p);
         return box;
     }
 
@@ -1723,7 +1782,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout group() {
         LinearLayout g = u.col();
-        g.setBackground(u.box(u.card, u.line, 18));
+        g.setBackground(u.box(u.card, u.glass, 22));
         return g;
     }
 
@@ -2061,8 +2120,9 @@ public class MainActivity extends Activity {
         statusDot.setText(rb != null
                 ? (on ? "이웃 폰 연결" : "이웃 꺼짐")
                 : (on ? "연결됨" : (App.server().isRunning() ? "기다리는 중" : "서버 꺼짐")));
-        statusDot.setTextColor(on ? 0xFFFFFFFF : u.muted);
-        statusDot.setBackground(u.box(on ? u.ok : u.card, on ? 0 : u.line, 20));
+        statusDot.setTextColor(on ? u.ok : u.muted);
+        if (statusDotCircle != null)
+            statusDotCircle.setBackground(u.oval(on ? u.ok : u.muted, 0));
 
         updateHero();
         settleTargets();
@@ -2071,11 +2131,22 @@ public class MainActivity extends Activity {
 
         bedView.set(Math.max(deg("11", h), 0), Math.max(deg("13", l), 0),
                 ht == null ? -1 : deg("11", ht.to), lt == null ? -1 : deg("13", lt.to));
-        if (!on) { angleText.setText("침대를 기다리는 중"); angleText.setTextColor(u.muted); }
-        else {
-            // 움직이는 중에는 "몇 도 → 몇 도" 를 보여준다
-            angleText.setText("상체 " + moveText("11", h, ht) + "    ·    다리 " + moveText("13", l, lt));
-            angleText.setTextColor(ht != null || lt != null ? u.accent : u.fg);
+        if (!on) {
+            if (telemetryRow != null) telemetryRow.setVisibility(View.GONE);
+            angleText.setVisibility(View.VISIBLE);
+            angleText.setText("침대 연결을 기다리는 중…");
+            angleText.setTextColor(u.muted);
+        } else {
+            if (telemetryRow != null) telemetryRow.setVisibility(View.VISIBLE);
+            angleText.setVisibility(View.GONE);
+            if (heroHeadVal != null) {
+                heroHeadVal.setText(moveText("11", h, ht));
+                heroHeadVal.setTextColor(ht != null ? u.accent : u.fg);
+            }
+            if (heroLegVal != null) {
+                heroLegVal.setText(moveText("13", l, lt));
+                heroLegVal.setTextColor(lt != null ? u.accent : u.fg);
+            }
         }
 
         setVal(headVal, "11", h, ht);
@@ -2098,8 +2169,8 @@ public class MainActivity extends Activity {
             for (int i = 0; i < poses.size(); i++) {
                 Object[] p = poses.get(i);
                 boolean act = i == activePose;
-                u.ripple((View) p[0], act ? u.tint(u.accent, u.dark ? 44 : 26) : u.card,
-                        act ? u.accent : u.line, 18);
+                u.ripple((View) p[0], act ? 0xFF1A2842 : u.card,
+                        act ? u.accent : u.glass, 20);
                 ((BedView) p[1]).setBedColor(act ? u.accent : u.muted);
                 ((TextView) p[2]).setTextColor(act ? u.accent : u.fg);
                 ((TextView) p[3]).setTextColor(act ? u.accent : u.muted);
@@ -2108,40 +2179,41 @@ public class MainActivity extends Activity {
         updateSlots(on, effH, effL);
 
         boolean lon = toggleOn("52");
+        bedView.setMoodLight(lon);
         if ((lon ? 1 : 0) != lastLightState) {
             lastLightState = lon ? 1 : 0;
-            statePill(lightState, lon);
+            statePill(lightState, lon, u.warm);
             if (lightCard != null)
-                u.ripple(lightCard, lon ? u.tint(u.accent, u.dark ? 44 : 26) : u.card,
-                        lon ? u.accent : u.line, 18);
+                u.ripple(lightCard, lon ? 0xFF282117 : u.card,
+                        lon ? u.warm : u.glass, 20);
             if (lightIcon != null)
-                lightIcon.setImageDrawable(new Glyph(Glyph.LAMP, lon ? u.accent : u.fg, u.dp(23)));
+                lightIcon.setImageDrawable(new Glyph(Glyph.LAMP, lon ? u.warm : u.muted, u.dp(24)));
         }
         boolean son = toggleOn("61");
         if ((son ? 1 : 0) != lastSpeakerState) {
             lastSpeakerState = son ? 1 : 0;
-            statePill(speakerState, son);
+            statePill(speakerState, son, u.accent);
             if (speakerCard != null)
-                u.ripple(speakerCard, son ? u.tint(u.accent, u.dark ? 44 : 26) : u.card,
-                        son ? u.accent : u.line, 18);
+                u.ripple(speakerCard, son ? 0xFF1A2842 : u.card,
+                        son ? u.accent : u.glass, 20);
             if (speakerIcon != null)
-                speakerIcon.setImageDrawable(new Glyph(Glyph.SPEAKER, son ? u.accent : u.fg, u.dp(23)));
+                speakerIcon.setImageDrawable(new Glyph(Glyph.SPEAKER, son ? u.accent : u.muted, u.dp(24)));
         }
 
         int stopMode = !on ? 0 : (!targets.isEmpty() ? 2 : 1);
         if (stopMode != lastStopMode && stopBtn != null) {
             lastStopMode = stopMode;
             boolean mv = stopMode == 2;
-            int fill = mv ? u.danger : (u.dark ? 0xFF341E1C : 0xFFFCECEB);
-            int stroke = mv ? 0 : u.tint(u.danger, 140);
+            int fill = mv ? 0xFFE5484D : 0xFF1D1316;
+            int stroke = mv ? 0 : u.tint(u.danger, 70);
             int fgCol = mv ? 0xFFFFFFFF : u.danger;
-            u.ripple(stopBtn, fill, stroke, 18);
-            if (stopIcon != null) stopIcon.setImageDrawable(new Glyph(Glyph.STOP, fgCol, u.dp(19)));
+            u.ripple(stopBtn, fill, stroke, 20);
+            if (stopIcon != null) stopIcon.setImageDrawable(new Glyph(Glyph.STOP, fgCol, u.dp(18)));
             if (stopLabel != null) {
                 stopLabel.setText(mv ? "움직이는 중 · 눌러서 정지" : "정지");
                 stopLabel.setTextColor(fgCol);
             }
-            stopBtn.setAlpha(on ? 1f : 0.42f);
+            stopBtn.setAlpha(on ? 1f : 0.38f);
         }
 
         checkAddress(rb != null, on);
@@ -2285,7 +2357,7 @@ public class MainActivity extends Activity {
         }
 
         LinearLayout card = u.col();
-        card.setBackground(u.box(u.card, u.line, 18));
+        card.setBackground(u.box(u.card, u.glass, 22));
 
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
@@ -2442,7 +2514,7 @@ public class MainActivity extends Activity {
         final TextView hv = u.text(fmt("11", st.height), 16, u.fg, true);
         hd.addView(hv);
         hb.addView(hd);
-        final Slider hs = new Slider(this, u.line, u.accent, u.card, u.accent);
+        final Slider hs = new Slider(this, u.card2, u.accent, u.fg, u.accent);
         hs.setMax(80);
         hs.setValue(st.height);
         hs.setListener(new Slider.Listener() {
@@ -2452,7 +2524,7 @@ public class MainActivity extends Activity {
             }
             public void onCancel() { hv.setText(fmt("11", st.height)); }
         });
-        hb.addView(hs, new LinearLayout.LayoutParams(-1, u.dp(46)));
+        hb.addView(hs, new LinearLayout.LayoutParams(-1, u.dp(44)));
         g.addView(hb);
         alarmBox.addView(g);
         alarmBox.addView(u.note(owner != null
@@ -2470,7 +2542,7 @@ public class MainActivity extends Activity {
         col.addView(u.text("알람 " + i + "   " + Alarms.hm(a.start), 16, a.on ? u.fg : u.muted, true));
         col.addView(u.text(Alarms.daysText(a.days) + " · " + Alarms.downText(a.down), 12.5f, u.muted, false));
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView pill = u.pill(a.on ? "켜짐" : "꺼짐", a.on ? 0xFFFFFFFF : u.muted, a.on ? u.accent : u.bg, a.on ? 0 : u.line);
+        TextView pill = u.pill(a.on ? "켜짐" : "꺼짐", a.on ? 0xFFFFFFFF : u.muted, a.on ? u.accent : u.card2, 0);
         pill.setPadding(u.dp(16), u.dp(9), u.dp(16), u.dp(10));
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             boolean on = !a.on;
@@ -2576,7 +2648,7 @@ public class MainActivity extends Activity {
         for (int x = 0; x < Alarms.DOWN_CHOICES.length; x++) {
             final int sec = Alarms.DOWN_CHOICES[x], idx = x;
             if (sec == current) on = x;
-            Button bt = u.btn(Alarms.DOWN_SHORT[x], u.bg, u.fg, u.line, 12.5f, 8, null);
+            Button bt = u.btn(Alarms.DOWN_SHORT[x], u.card2, u.fg, 0, 12.5f, 8, null);
             bt.setMinWidth(0); bt.setMinimumWidth(0);
             bt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 paintChoice(bs, idx); pick.picked(sec); }});
@@ -2608,7 +2680,7 @@ public class MainActivity extends Activity {
             quickLeft = u.text(Alarms.leftText(st.quickAt) + " 올라갑니다 · " + Alarms.downText(st.quickDown), 12.5f, u.accent, true);
             col.addView(quickLeft);
             r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView cancel = u.pill("취소", u.fg, u.bg, u.line);
+            TextView cancel = u.pill("취소", u.fg, u.card2, 0);
             cancel.setPadding(u.dp(16), u.dp(9), u.dp(16), u.dp(10));
             cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 sink.apply(op("op", "quickoff"), "빠른 알람을 취소했습니다"); }});
@@ -2624,7 +2696,7 @@ public class MainActivity extends Activity {
         LinearLayout row = u.row(0);
         row.setPadding(0, u.dp(8), 0, 0);
         for (final int m : mins) {
-            Button b = u.btn(Alarms.minText(m).replace("시간 ", "시간\n"), u.bg, u.fg, u.line, 13f, 8,
+            Button b = u.btn(Alarms.minText(m).replace("시간 ", "시간\n"), u.card2, u.fg, 0, 13f, 8,
                     new Runnable(){ public void run(){ setQuick(sink, m, st.quickDown); }});
             b.setMinWidth(0); b.setMinimumWidth(0);
             row.addView(b, u.w(1, 2));
@@ -2711,7 +2783,7 @@ public class MainActivity extends Activity {
     private void paintDayPresets(Button[] bs, int[] masks, int days) {
         for (int x = 0; x < bs.length; x++) {
             boolean s = days == masks[x];
-            u.ripple(bs[x], s ? u.tint(u.accent, u.dark ? 44 : 26) : u.bg, s ? u.accent : u.line, 12);
+            u.ripple(bs[x], s ? 0xFF1A2842 : u.card2, s ? u.accent : 0, 12);
             bs[x].setTextColor(s ? u.accent : u.muted);
         }
     }
@@ -2719,7 +2791,7 @@ public class MainActivity extends Activity {
     private void paintChoice(List<Button> bs, int on) {
         for (int x = 0; x < bs.size(); x++) {
             boolean s = x == on;
-            u.ripple(bs.get(x), s ? u.accent : u.card, s ? 0 : u.line, 14);
+            u.ripple(bs.get(x), s ? u.accent : u.card2, 0, 14);
             bs.get(x).setTextColor(s ? 0xFFFFFFFF : u.fg);
         }
     }
@@ -2727,7 +2799,7 @@ public class MainActivity extends Activity {
     private void paintDays(Button[] bs, int days) {
         for (int x = 0; x < 7; x++) {
             boolean s = (days & (1 << x)) != 0;
-            u.ripple(bs[x], s ? u.accent : u.card, s ? 0 : u.line, 14);
+            u.ripple(bs[x], s ? u.accent : u.card2, 0, 14);
             bs[x].setTextColor(s ? 0xFFFFFFFF : u.fg);
         }
     }
@@ -3052,12 +3124,13 @@ public class MainActivity extends Activity {
                     + (ssid == null ? "" : "  (" + ssid + ")") + "\n\n"
                     + "· " + net(want) + ".x 를 쓰는 와이파이로 옮기면 바로 됩니다\n"
                     + "· 이 와이파이를 쓰시려면 그 공유기를 '익스텐더(AP)' 모드로 바꿔야 합니다");
+            if (warnBtn != null) warnBtn.setVisibility(View.GONE);
         } else {
             warnView.setText("폰 주소가 바뀌었습니다.\n\n"
                     + "침대는 " + want + " 를 찾아가는데\n"
                     + "지금 이 폰은 " + ip + " 입니다.\n\n"
-                    + "· 공유기 설정에서 이 폰 주소를 " + want + " 로 고정하거나\n"
-                    + "· 설정 → 침대 추가하기로 주소를 다시 심어주세요");
+                    + "· 폰 와이파이 설정 → 더 보기 → IP를 '고정'으로 바꾸고 " + want + " 를 넣으면 침대 리셋 없이 바로 연결됩니다");
+            if (warnBtn != null) warnBtn.setVisibility(View.VISIBLE);
         }
         warnCard.setVisibility(View.VISIBLE);
     }
@@ -3171,11 +3244,11 @@ public class MainActivity extends Activity {
     private String keyOf(String n) { return "b_" + curToken() + "_" + n; }
 
     private boolean hasTable() { return prefs.getBoolean(keyOf("table"), false); }
-    /** 켜짐/꺼짐 알약 표시 */
-    private void statePill(TextView t, boolean on) {
+    /** 켜짐/꺼짐 표시 */
+    private void statePill(TextView t, boolean on, int onColor) {
         t.setText(on ? "켜짐" : "꺼짐");
-        t.setTextColor(on ? 0xFFFFFFFF : u.muted);
-        t.setBackground(u.box(on ? u.accent : u.bg, on ? 0 : u.line, 20));
+        t.setTextColor(on ? onColor : u.muted);
+        t.setBackground(u.box(on ? u.tint(onColor, 40) : u.card2, 0, 20));
     }
 
     /** 새 버전 확인 — manual 이면 결과를 꼭 알려준다 */
