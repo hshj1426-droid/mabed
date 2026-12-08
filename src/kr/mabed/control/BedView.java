@@ -8,8 +8,11 @@ import android.view.View;
 public class BedView extends View {
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int cFrame, cBed, cAccent, cFloor;
+    private final int cFrame, cAccent, cFloor;
+    private int cBed;
     private int head = 0, leg = 0, headTarget = -1, legTarget = -1;
+    private float curHead = 0f, curLeg = 0f;
+    private boolean initialized = false;
     private boolean mini = false;
 
     public BedView(Context c, int frame, int bed, int accent, int floor) {
@@ -18,9 +21,24 @@ public class BedView extends View {
     }
 
     /** 자세 버튼에 들어가는 작은 그림 */
-    public void mini(int h, int l) { mini = true; head = h; leg = l; invalidate(); }
+    public void mini(int h, int l) {
+        mini = true; head = h; leg = l; curHead = h; curLeg = l; initialized = true;
+        invalidate();
+    }
+
+    public void setBedColor(int color) {
+        if (cBed != color) { cBed = color; invalidate(); }
+    }
+
+    public void snap() { initialized = false; }
 
     public void set(int h, int l, int ht, int lt) {
+        if (mini || !initialized) {
+            curHead = h; curLeg = l; initialized = true;
+            head = h; leg = l; headTarget = ht; legTarget = lt;
+            invalidate();
+            return;
+        }
         if (h == head && l == leg && ht == headTarget && lt == legTarget) return;
         head = h; leg = l; headTarget = ht; legTarget = lt;
         invalidate();
@@ -101,6 +119,19 @@ public class BedView extends View {
             if (legTarget >= 0 && legTarget != leg)   ghost(c, lx, baseY, legLen, legTarget, false, thick);
         }
 
+        float drawHead = mini ? head : curHead;
+        float drawLeg = mini ? leg : curLeg;
+        boolean moving = false;
+        if (!mini) {
+            float dh = head - curHead, dl = leg - curLeg;
+            if (Math.abs(dh) < 0.25f) curHead = head;
+            else { curHead += dh * 0.22f; moving = true; }
+            if (Math.abs(dl) < 0.25f) curLeg = leg;
+            else { curLeg += dl * 0.22f; moving = true; }
+            drawHead = curHead;
+            drawLeg = curLeg;
+        }
+
         // 매트리스
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -108,16 +139,16 @@ public class BedView extends View {
         p.setColor(cBed);
         p.setPathEffect(null);
         c.drawLine(hx, baseY, lx, baseY, p);
-        seg(c, hx, baseY, headLen, head, true,  cBed, thick, 255);
-        seg(c, lx, baseY, legLen,  leg,  false, cBed, thick, 255);
+        seg(c, hx, baseY, headLen, drawHead, true,  cBed, thick, 255);
+        seg(c, lx, baseY, legLen,  drawLeg,  false, cBed, thick, 255);
 
         if (!mini) {
             // 매트리스 윗면 광택 (윗면 쪽으로 살짝 올려 그린다)
-            seg(c, hx, baseY, headLen * 0.84f, head, true,  0xFFFFFFFF, thick * 0.13f, 34, thick * 0.26f);
-            seg(c, lx, baseY, legLen  * 0.84f, leg,  false, 0xFFFFFFFF, thick * 0.13f, 34, thick * 0.26f);
+            seg(c, hx, baseY, headLen * 0.84f, drawHead, true,  0xFFFFFFFF, thick * 0.13f, 34, thick * 0.26f);
+            seg(c, lx, baseY, legLen  * 0.84f, drawLeg,  false, 0xFFFFFFFF, thick * 0.13f, 34, thick * 0.26f);
 
-            // 베개 — 매트리스 윗면에 얹는다
-            double r = Math.toRadians(head);
+            // 베개 — 매트리스 윗면에 얹는다 (밝은 화면에서도 또렷하게 테두리 그림자 먼저)
+            double r = Math.toRadians(drawHead);
             float dx = (float) -Math.cos(r), dy = (float) -Math.sin(r);   // 머리쪽 방향
             float nx = (float) Math.sin(r),  ny = (float) -Math.cos(r);   // 윗면 방향
             float px = hx + dx * headLen * 0.74f + nx * thick * 0.46f;
@@ -125,9 +156,13 @@ public class BedView extends View {
             float ex = dx * headLen * 0.13f, ey = dy * headLen * 0.13f;
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(thick * 0.42f);
-            p.setColor(0xF0F7EEE2);
+            p.setStrokeWidth(thick * 0.48f);
+            p.setColor(alpha(cFrame, 110));
             c.drawLine(px - ex, py - ey, px + ex, py + ey, p);
+            p.setStrokeWidth(thick * 0.40f);
+            p.setColor(0xF5F7EEE2);
+            c.drawLine(px - ex, py - ey, px + ex, py + ey, p);
+            if (moving) postInvalidateOnAnimation();
         }
     }
 }

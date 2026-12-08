@@ -2,6 +2,7 @@ package kr.mabed.control;
 
 import android.content.Context;
 import android.graphics.*;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -59,42 +60,60 @@ public class Slider extends View {
             c.drawRoundRect(new RectF(gx - 1.6f*d, cy - h*1.05f, gx + 1.6f*d, cy + h*1.05f), 2*d, 2*d, p);
         }
 
+        float tr = drag ? 14.5f * d : thumbR();
+        if (drag) {
+            p.setColor((cFill & 0x00FFFFFF) | 0x2E000000);
+            c.drawCircle(tx, cy, 20f * d, p);
+        }
         p.setColor(0x26000000);
-        c.drawCircle(tx, cy + 1.6f*d, thumbR(), p);
+        c.drawCircle(tx, cy + 1.6f*d, tr, p);
         p.setColor(cThumb);
-        c.drawCircle(tx, cy, thumbR(), p);
+        c.drawCircle(tx, cy, tr, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f * d);
         p.setColor(cTrack);
-        c.drawCircle(tx, cy, thumbR() - 0.6f * d, p);
+        c.drawCircle(tx, cy, tr - 0.6f * d, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(cFill);
-        c.drawCircle(tx, cy, thumbR() * 0.40f, p);
+        c.drawCircle(tx, cy, tr * 0.40f, p);
     }
 
     // 옆으로 끌었을 때만 조절로 친다. 화면을 위아래로 넘기다 스친 것·톡 친 것은 무시한다 (침대가 멋대로 움직이지 않게)
     private float downX, downY;
     private boolean drag = false;
     private int before = 0;
+    private int lastHapticBucket = -1;
+
+    private void vibe(int kind) {
+        try { performHapticFeedback(kind); } catch (Throwable ignored) {}
+    }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         float w = right() - left();
         if (w <= 0) return false;
         int v = clamp(Math.round((e.getX() - left()) / w * max));
+        int stepBucket = Math.max(1, max / 16);
         float slop = 8 * d;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX(); downY = e.getY();
                 drag = false;
                 before = value;
+                lastHapticBucket = v / stepBucket;
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!drag) {
                     float dx = Math.abs(e.getX() - downX), dy = Math.abs(e.getY() - downY);
                     if (dx > slop && dx > dy) {
                         drag = true;
+                        vibe(HapticFeedbackConstants.VIRTUAL_KEY);
+                        invalidate();
                         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     } else return true;   // 아직 방향을 모른다 — 세로면 스크롤이 가져간다
+                }
+                if (v / stepBucket != lastHapticBucket) {
+                    lastHapticBucket = v / stepBucket;
+                    vibe(HapticFeedbackConstants.CLOCK_TICK);
                 }
                 setValue(v);
                 if (listener != null) listener.onSlide(v, false);
@@ -103,6 +122,8 @@ public class Slider extends View {
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                 if (drag) {
                     drag = false;
+                    vibe(HapticFeedbackConstants.VIRTUAL_KEY);
+                    invalidate();
                     setValue(v);
                     if (listener != null) listener.onSlide(v, true);
                 }
@@ -111,6 +132,7 @@ public class Slider extends View {
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                 if (drag) {
                     drag = false;
+                    invalidate();
                     setValue(before);          // 끌다가 취소되면 명령을 보내지 않고 되돌린다
                     if (listener != null) listener.onCancel();
                 }

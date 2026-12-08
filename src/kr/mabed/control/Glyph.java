@@ -6,7 +6,8 @@ import android.graphics.drawable.Drawable;
 /** 코드로 직접 그린 아이콘 (그림 파일 없이) */
 public class Glyph extends Drawable {
 
-    public static final int STOP = 0, LAMP = 1, SPEAKER = 2, CHEVRON = 3, GEAR = 4, BACK = 5;
+    public static final int STOP = 0, LAMP = 1, SPEAKER = 2, CHEVRON = 3, GEAR = 4, BACK = 5,
+            CHEVRON_LEFT = 6, CHEVRON_DOWN = 7, CHEVRON_UP = 8, ALARM = 9;
 
     private final int kind, color, size;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -100,6 +101,42 @@ public class Glyph extends Drawable {
                 c.drawLine(cx + r, cy, cx - r, cy, p);
                 c.drawLine(cx - r, cy, cx - r * 0.25f, cy - r * 0.75f, p);
                 c.drawLine(cx - r, cy, cx - r * 0.25f, cy + r * 0.75f, p);
+                break;
+            }
+            case CHEVRON_LEFT: {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(s * 0.11f);
+                float r = s * 0.19f;
+                c.drawLine(cx + r * 0.45f, cy - r, cx - r * 0.55f, cy, p);
+                c.drawLine(cx - r * 0.55f, cy, cx + r * 0.45f, cy + r, p);
+                break;
+            }
+            case CHEVRON_DOWN: {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(s * 0.11f);
+                float r = s * 0.22f;
+                c.drawLine(cx - r, cy - r * 0.40f, cx, cy + r * 0.50f, p);
+                c.drawLine(cx, cy + r * 0.50f, cx + r, cy - r * 0.40f, p);
+                break;
+            }
+            case CHEVRON_UP: {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(s * 0.11f);
+                float r = s * 0.22f;
+                c.drawLine(cx - r, cy + r * 0.40f, cx, cy - r * 0.50f, p);
+                c.drawLine(cx, cy - r * 0.50f, cx + r, cy + r * 0.40f, p);
+                break;
+            }
+            case ALARM: {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(s * 0.095f);
+                float cr = s * 0.29f;
+                float ccy = cy + s * 0.04f;
+                c.drawCircle(cx, ccy, cr, p);
+                c.drawLine(cx, ccy, cx, ccy - cr * 0.56f, p);
+                c.drawLine(cx, ccy, cx + cr * 0.42f, ccy + cr * 0.22f, p);
+                c.drawLine(cx - s * 0.34f, cy - s * 0.24f, cx - s * 0.18f, cy - s * 0.38f, p);
+                c.drawLine(cx + s * 0.18f, cy - s * 0.38f, cx + s * 0.34f, cy - s * 0.24f, p);
                 break;
             }
         }

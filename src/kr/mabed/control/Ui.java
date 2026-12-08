@@ -7,10 +7,16 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
+import android.os.Build;
+import android.os.Handler;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.widget.*;
 
 /** 화면 부품을 만드는 도구모음 */
@@ -221,6 +227,117 @@ public class Ui {
         p.leftMargin = dp(16);
         v.setLayoutParams(p);
         return v;
+    }
+
+    /** 색에 투명도(0~255)를 입힌다 */
+    public int tint(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    /** 가벼운 진동 반응 */
+    public void vibe(View v, boolean strong) {
+        if (v == null) return;
+        try {
+            v.performHapticFeedback(strong
+                    ? HapticFeedbackConstants.LONG_PRESS
+                    : HapticFeedbackConstants.VIRTUAL_KEY);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 상태바·네비게이션바 색을 앱 배경과 맞춘다 */
+    @SuppressWarnings("deprecation")
+    public void tintBars() {
+        try {
+            Window w = a.getWindow();
+            if (w == null) return;
+            w.setStatusBarColor(bg);
+            w.setNavigationBarColor(bg);
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController wc = w.getInsetsController();
+                if (wc != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    wc.setSystemBarsAppearance(dark ? 0 : mask, mask);
+                }
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                View d = w.getDecorView();
+                int vis = d.getSystemUiVisibility();
+                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26)
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                d.setSystemUiVisibility(dark ? (vis & ~flags) : (vis | flags));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 켜짐/꺼짐 스위치 모양 */
+    public FrameLayout switchPill(boolean on) {
+        FrameLayout track = new FrameLayout(a);
+        int w = dp(44), h = dp(26), pad = dp(4), knob = dp(18);
+        track.setLayoutParams(new LinearLayout.LayoutParams(w, h));
+        track.setBackground(box(on ? accent : bg, on ? 0 : line, 20));
+        track.setPadding(pad, 0, pad, 0);
+        View thumb = new View(a);
+        thumb.setBackground(oval(on ? 0xFFFFFFFF : muted, 0));
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(knob, knob);
+        tp.gravity = (on ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
+        track.addView(thumb, tp);
+        return track;
+    }
+
+    /** 누르면 한 번, 꾹 누르고 있으면 이어서 동작하는 버튼 */
+    public void attachRepeat(final View btn, final Handler h,
+                             final Runnable tapAction, final Runnable repeatAction) {
+        btn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                vibe(v, false);
+                if (tapAction != null) tapAction.run();
+            }
+        });
+        btn.setOnTouchListener(new View.OnTouchListener() {
+            boolean inside = false;
+            final Runnable tick = new Runnable() {
+                public void run() {
+                    if (!inside) return;
+                    if (btn.getParent() != null) btn.getParent().requestDisallowInterceptTouchEvent(true);
+                    vibe(btn, false);
+                    if (repeatAction != null) repeatAction.run();
+                    h.postDelayed(this, 220);
+                }
+            };
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        inside = true;
+                        v.setPressed(true);
+                        vibe(v, false);
+                        if (tapAction != null) tapAction.run();
+                        h.removeCallbacks(tick);
+                        h.postDelayed(tick, 420);
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        int m = dp(12);
+                        boolean in = e.getX() >= -m && e.getX() <= v.getWidth() + m
+                                && e.getY() >= -m && e.getY() <= v.getHeight() + m;
+                        if (!in && inside) {
+                            inside = false;
+                            v.setPressed(false);
+                            h.removeCallbacks(tick);
+                            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(false);
+                        }
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        inside = false;
+                        v.setPressed(false);
+                        h.removeCallbacks(tick);
+                        if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(false);
+                        return true;
+                }
+                return false;
+            }
+        });
     }
 
     public EditText input(String hint, String value, boolean numeric) {
